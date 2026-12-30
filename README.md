@@ -1,6 +1,6 @@
  <p align="center"><img src="src/res/drawable-nodpi/reborn_owl.png" width="128" alt="RebornOwl"></p>
 
-# 🦉 RebornOwl
+# 🦉 RebornOwl in English
 
 An LSPosed module for Duolingo: subscription tiers, XP boosts, date and region overrides, unlimited time, answer validation, level unlocking, and debug access are all handled on the client side. It does not modify server-side subscriptions or your phone's system settings.
 
