@@ -234,7 +234,7 @@ try {
         throw 'Invalid AndroidManifest.xml version or SDK configuration.'
     }
 
-    $apk = Join-Path $out "owl-reborn-$version-code$versionCode.apk"
+    $apk = Join-Path $out "owl-reborn-$version-code$versionCode`_English.apk"
 
     if (Test-Path -LiteralPath $apk) {
         Remove-Item -LiteralPath $apk -Force
