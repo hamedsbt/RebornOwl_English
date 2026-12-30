@@ -152,10 +152,6 @@ jobs:
 
           Write-Host "Keystore restored successfully."
 
-      # ------------------------------------------------------
-      # Build and sign APK
-      # ------------------------------------------------------
-
       - name: Build and sign APK
         shell: pwsh
         env:
@@ -163,11 +159,12 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          $ErrorActionPreference = 'Stop'
 
           foreach ($name in @(
-            'KEYSTORE_PASSWORD'
-            'KEY_ALIAS'
-            'KEY_PASSWORD'
+            'KEYSTORE_PASSWORD',
+            'KEY_ALIAS',
+            'KEY_PASSWORD',
             'KEYSTORE_PATH'
           )) {
             $value = [Environment]::GetEnvironmentVariable($name)
@@ -201,7 +198,7 @@ jobs:
             -AsPlainText `
             -Force
 
-          ./build.ps1 `
+          & "$env:GITHUB_WORKSPACE/build.ps1" `
             -SdkRoot $sdkRoot `
             -JdkRoot $env:JAVA_HOME `
             -Keystore $env:KEYSTORE_PATH `
@@ -209,10 +206,15 @@ jobs:
             -KeyStorePassword $storePassword `
             -KeyPassword $keyPassword
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "APK build failed."
+          if (-not $?) {
+            throw "APK build script failed."
           }
 
+          if (-not (Test-Path "out/*.apk")) {
+            throw "Build completed but APK was not found."
+          }
+
+          Write-Host "APK build and signing completed successfully."
       # ------------------------------------------------------
       # Generate checksum
       # ------------------------------------------------------
