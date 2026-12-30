@@ -10,7 +10,7 @@ public class InfiniteTimeFeature extends Feature {
     private static final int GAME_TIME_SEC = 99 * 60;
 
     @Override public String key() { return Config.K_GAMETIME; }
-    @Override public String label() { return "无限时间"; }
+    @Override public String label() { return "Unlimited Time"; }
     /** 默认开启：模块只默认启用「会员解锁」和「无限时间」两项。 */
     @Override public boolean defaultOn() { return true; }
     @Override public void check(XC_LoadPackage.LoadPackageParam lpp) { targets(lpp.classLoader); }

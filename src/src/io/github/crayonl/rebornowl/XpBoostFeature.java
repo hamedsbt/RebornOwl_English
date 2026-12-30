@@ -49,7 +49,7 @@ public class XpBoostFeature extends Feature {
 
     @Override
     public String label() {
-        return "经验加成";
+        return "XP Boost";
     }
 
     @Override

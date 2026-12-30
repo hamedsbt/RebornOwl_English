@@ -79,17 +79,18 @@ public final class SettingsInjector {
     }
 
     static Dialog showCompatibilityNotice(Activity act, String message, String fingerprint) {
-        LinearLayout panel = noticeContent(act, "部分功能暂时不可用",
-                "当前多邻国版本上，以下功能没能正常工作：\n\n" + message
-                        + "\n\n其他功能不受影响。多邻国更新后出现这种情况比较常见，通常等模块更新即可；"
-                        + "如果一直失效，可以点击下方按钮反馈（详细原因已记录在模块日志里）。");
+        LinearLayout panel = noticeContent(act, "Some features are temporarily unavailable",
+                "On this version of Duolingo, the following features aren't working:\n\n" + message
+                        + "\n\nOther features are unaffected. This commonly happens after a Duolingo "
+                        + "update and usually a module update fixes it; if it keeps failing, use the "
+                        + "button below to send feedback (details are recorded in the module log).");
         Dialog dialog = new Dialog(act);
         LinearLayout buttons = noticeButtons(act);
-        TextView feedback = footerButton(act, "功能失效，点击反馈", "OutlineButton");
+        TextView feedback = footerButton(act, "Feature not working — send feedback", "OutlineButton");
         feedback.setOnClickListener(view -> {
             if (ModuleActivity.openIssues(act)) { dialog.dismiss(); }
         });
-        TextView dismiss = footerButton(act, "知道了", "SolidBlueButton");
+        TextView dismiss = footerButton(act, "Got it", "SolidBlueButton");
         dismiss.setOnClickListener(view -> {
             dialog.dismiss();
             if (!act.isFinishing() && !act.isDestroyed()) { showNoticePreference(act, fingerprint); }
@@ -101,16 +102,19 @@ public final class SettingsInjector {
     }
 
     private static void showNoticePreference(Activity act, String fingerprint) {
-        LinearLayout panel = noticeContent(act, "是否不再提示此问题？",
-                "仅关闭当前这组异常的提醒，不影响功能开关。更新多邻国、更新模块或出现新异常时会再次提醒。可随时在设置中查看异常并反馈。");
+        LinearLayout panel = noticeContent(act, "Stop reminding you about this issue?",
+                "This only turns off reminders for this set of problems; it does not change any "
+                        + "feature switches. You will be reminded again after updating Duolingo, "
+                        + "updating the module, or if a new problem appears. You can review problems "
+                        + "and send feedback from settings at any time.");
         Dialog dialog = new Dialog(act);
         LinearLayout buttons = noticeButtons(act);
-        TextView remind = footerButton(act, "下次仍提示", "OutlineButton");
+        TextView remind = footerButton(act, "Remind me next time", "OutlineButton");
         remind.setOnClickListener(view -> dialog.dismiss());
-        TextView ignore = footerButton(act, "不再提示", "SolidBlueButton");
+        TextView ignore = footerButton(act, "Don't remind me again", "SolidBlueButton");
         ignore.setOnClickListener(view -> {
             if (Config.suppressProblem(fingerprint)) { dialog.dismiss(); }
-            else { Toast.makeText(act, "提醒设置保存失败，请重试", Toast.LENGTH_LONG).show(); }
+            else { Toast.makeText(act, "Couldn't save the reminder setting, please try again", Toast.LENGTH_LONG).show(); }
         });
         addNoticeButton(buttons, remind, 1f);
         addNoticeButton(buttons, ignore, 1f);
@@ -182,7 +186,7 @@ public final class SettingsInjector {
                 restoring[0] = true;
                 toggle.setChecked(!on);
                 restoring[0] = false;
-                Toast.makeText(act, "开关未更改：" + error.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(act, "Switch not changed: " + error.getMessage(), Toast.LENGTH_LONG).show();
                 return;
             }
             Config.set(feature.key(), on);
@@ -207,7 +211,7 @@ public final class SettingsInjector {
         Switch toggle = new Switch(act);
         toggle.setShowText(false);
         toggle.setSwitchMinWidth(dp(act, TOGGLE_DP));
-        toggle.setContentDescription(feature.label() + "开关");
+        toggle.setContentDescription(feature.label() + " switch");
         toggle.setBackground(null);
         toggle.setThumbTintList(null);
         toggle.setThumbDrawable(act.getDrawable(resourceId(act, "drawable", "juicy_switch_thumb")));
@@ -267,7 +271,7 @@ public final class SettingsInjector {
             logo.setImageDrawable(Brand.logo(act));
             logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             // 标题右侧猫头鹰：连点三次打开宿主官方调试菜单（隐藏入口，不占设置行）。
-            logo.setContentDescription(Brand.NAME + "图标");
+            logo.setContentDescription(Brand.NAME + " icon");
             logo.setOnClickListener(new TripleTap(act));
             row.addView(logo, new LinearLayout.LayoutParams(dp(act, TITLE_LOGO_DP), dp(act, TITLE_LOGO_DP)));
         }
@@ -313,7 +317,8 @@ public final class SettingsInjector {
             if (!DebugModeFeature.installed) {
                 Logx.i("插件设置：猫头鹰手势命中，但本进程未装上调试准入 Hook");
                 Toast.makeText(activity.getApplicationContext(),
-                        "调试菜单暂不可用：当前多邻国版本结构不支持，详见模块日志",
+                        "Debug menu unavailable: the current Duolingo version's structure is not "
+                                + "supported, see the module log",
                         Toast.LENGTH_LONG).show();
                 return;
             }
@@ -327,8 +332,8 @@ public final class SettingsInjector {
         // 原生按钮按压会改变文字基线，不能让兄弟按钮跟随基线重新定位。
         footer.setBaselineAligned(false);
         footer.setPadding(0, dp(act, FOOTER_GAP_DP), 0, dp(act, PADDING_DP));
-        TextView close = footerButton(act, "关闭", "OutlineButton");
-        TextView restart = footerButton(act, "重启", "SolidBlueButton");
+        TextView close = footerButton(act, "Close", "OutlineButton");
+        TextView restart = footerButton(act, "Restart", "SolidBlueButton");
         close.setOnClickListener(v -> dialog.dismiss());
         restart.setOnClickListener(v -> restart(act));
         footer.addView(close, new LinearLayout.LayoutParams(0, dp(act, FOOTER_BUTTON_DP), 1f));
@@ -360,7 +365,7 @@ public final class SettingsInjector {
             act.startActivity(Intent.makeRestartActivityTask(launcher.getComponent()));
         } catch (RuntimeException error) {
             Logx.w("重启多邻国：无法发起启动", error);
-            Toast.makeText(act, "无法重新启动多邻国，请查看模块日志", Toast.LENGTH_LONG).show();
+            Toast.makeText(act, "Couldn't restart Duolingo, check the module log", Toast.LENGTH_LONG).show();
             return;
         }
         Logx.i("重启多邻国：自身启动新任务，退出进程 " + Process.myPid());

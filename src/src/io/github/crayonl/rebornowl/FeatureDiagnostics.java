@@ -60,7 +60,7 @@ final class FeatureDiagnostics {
             Result result = RESULTS.get(feature.key());
             if (result == null || result.problems.isEmpty() || !result.enabled) { continue; }
             if (text.length() > 0) { text.append('\n'); }
-            text.append("• ").append(result.label).append("：暂时不可用");
+            text.append("• ").append(result.label).append(": temporarily unavailable");
         }
         return text.toString();
     }
@@ -70,22 +70,28 @@ final class FeatureDiagnostics {
         for (Feature feature : FeatureManager.all()) {
             Result result = RESULTS.get(feature.key());
             boolean selected = Config.getOr(feature.key(), feature.defaultOn());
-            text.append(feature.label()).append("：").append(status(result, selected)).append('\n');
+            text.append(feature.label()).append(": ").append(status(result, selected)).append('\n');
             if (result != null) {
                 for (String reason : result.problems) { text.append(reason).append('\n'); }
             }
             text.append('\n');
         }
-        return text.append("未开启功能仅检查目标结构，不安装 Hook。加载完成不代表服务端授权或所有题型已验证。").toString();
+        return text.append("Disabled features only have their target structure checked; no hooks "
+                + "are installed. \"Loaded\" does not mean server-side authorization or that every "
+                + "question type has been verified.").toString();
     }
 
     private static String status(Result result, boolean selected) {
-        if (result == null || !result.checked) { return "尚未完成检测"; }
-        String state = result.problems.isEmpty() ? "结构检查通过" : "检测到异常";
-        if (selected != result.enabled) { return state + "，开关已更改，待重启"; }
-        if (!result.enabled) { return state + "，未开启"; }
-        if (!result.problems.isEmpty()) { return result.attempted ? "检测到异常，可能已部分加载" : "检查失败，未安装 Hook"; }
-        return result.complete ? "已加载，实际效果待验证" : "结构检查通过，尚未加载";
+        if (result == null || !result.checked) { return "check not finished"; }
+        String state = result.problems.isEmpty() ? "structure check passed" : "problem detected";
+        if (selected != result.enabled) { return state + ", switch changed, restart required"; }
+        if (!result.enabled) { return state + ", disabled"; }
+        if (!result.problems.isEmpty()) {
+            return result.attempted ? state + ", may be partially loaded"
+                    : "check failed, no hook installed";
+        }
+        return result.complete ? "loaded, real effect pending verification"
+                : "structure check passed, not loaded yet";
     }
 
     private static final class Result {

@@ -19,7 +19,7 @@ public class UnlockLessonsFeature extends Feature {
     public String key() { return Config.K_UNLOCK; }
 
     @Override
-    public String label() { return "解锁关卡"; }
+    public String label() { return "Unlock Lessons"; }
 
     @Override
     public void check(XC_LoadPackage.LoadPackageParam lpp) throws ReflectiveOperationException {

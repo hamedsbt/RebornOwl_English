@@ -24,3 +24,7 @@ __pycache__/
 *.apk
 *.dex
 local.properties
+/.opencode/
+/.idea/
+/AGENTS.md
+/opencode.json

@@ -43,7 +43,7 @@ public final class FloatBall extends FrameLayout {
         position.gravity = Gravity.TOP | Gravity.RIGHT;
         slop = ViewConfiguration.get(act).getScaledTouchSlop();
         setTag(TAG_BALL);
-        setContentDescription(Brand.NAME + "设置");
+        setContentDescription(Brand.NAME + " settings");
         setFocusable(true);
         setAlpha(IDLE_ALPHA);
         ImageView icon = new ImageView(act);
@@ -200,7 +200,7 @@ public final class FloatBall extends FrameLayout {
             Logx.i("调试模式：已请求打开 " + name);
         } catch (Throwable t) {
             FeatureDiagnostics.failure(Config.K_DEBUG, "调试模式：打开调试菜单失败", t);
-            Toast.makeText(act, "打开调试菜单失败：" + t, Toast.LENGTH_LONG).show();
+            Toast.makeText(act, "Failed to open the debug menu: " + t, Toast.LENGTH_LONG).show();
         }
     }
 

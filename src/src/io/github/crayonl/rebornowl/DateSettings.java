@@ -28,14 +28,14 @@ public final class DateSettings {
     public static View createDate(Activity act) {
         TextView date = SettingsInjector.field(act, dateLabel());
         date.setTag(DateSettings.class);
-        date.setContentDescription("选择日期");
+        date.setContentDescription("Select date");
         date.setOnClickListener(v -> showCalendar(act, date));
         return fieldBody(act, date);
     }
 
     public static View createRegion(Activity act) {
         TextView region = SettingsInjector.field(act, zoneLabel());
-        region.setContentDescription("选择地区");
+        region.setContentDescription("Select region");
         region.setOnClickListener(v -> showZones(act, region));
         return fieldBody(act, region);
     }
@@ -84,7 +84,7 @@ public final class DateSettings {
 
     private static void showZones(Activity act, TextView zone) {
         LinearLayout items = SettingsInjector.column(act);
-        Dialog dialog = SettingsInjector.showPanel(act, "选择地区", items);
+        Dialog dialog = SettingsInjector.showPanel(act, "Select region", items);
         for (int i = 0; i < ZoneList.IDS.length; i++) {
             final String id = ZoneList.IDS[i];
             String label = ZoneList.LABELS[i].split(" \\(")[0];
@@ -96,7 +96,7 @@ public final class DateSettings {
                 try {
                     DateOverride.configured(Clock.systemDefaultZone(), Config.activeDate(), id);
                 } catch (RuntimeException error) {
-                    Toast.makeText(act, "地区未更改：" + error.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(act, "Region not changed: " + error.getMessage(), Toast.LENGTH_LONG).show();
                     return;
                 }
                 Config.setStr(Config.P_TIMEZONE, id);
@@ -116,10 +116,10 @@ public final class DateSettings {
                 ? android.R.style.Theme_Material_Dialog_Alert
                 : android.R.style.Theme_Material_Light_Dialog_Alert;
         AlertDialog calendar = new AlertDialog.Builder(act, theme)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", null).create();
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("OK", null).create();
         CalendarView days = new CalendarView(calendar.getContext());
-        days.setContentDescription("选择日期");
+        days.setContentDescription("Select date");
         days.setMaxDate(calendarMillis(today));
         days.setDate(calendarMillis(selected), false, true);
         // 原生日历点击只更新绘制选中态；同步其日期值，避免确定时读回初始日期。

@@ -7,7 +7,7 @@ public class SkipFeature extends Feature {
     private static final ConstructorValue LENGTH = new ConstructorValue("maxSessionLength", Integer.class, 0);
 
     @Override public String key() { return Config.K_SKIP; }
-    @Override public String label() { return "直接通关"; }
+    @Override public String label() { return "Instant Completion"; }
     @Override public void check(XC_LoadPackage.LoadPackageParam lpp) {
         LENGTH.resolve(lpp.classLoader, Targets.S_SESSION_DEBUG);
     }

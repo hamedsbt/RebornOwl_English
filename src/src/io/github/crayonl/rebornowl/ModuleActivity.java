@@ -100,7 +100,7 @@ public final class ModuleActivity extends Activity {
 
     private View launcherControl() {
         launcherSwitch = new Switch(this);
-        launcherSwitch.setText("显示桌面入口");
+        launcherSwitch.setText("Show launcher icon");
         launcherSwitch.setTextSize(16);
         launcherSwitch.setPadding(dp(16), 0, dp(16), 0);
         launcherSwitch.setTextColor(foreground());
@@ -131,7 +131,7 @@ public final class ModuleActivity extends Activity {
                     state, PackageManager.DONT_KILL_APP);
         } catch (RuntimeException error) {
             Log.e("OwlReborn", "设置桌面入口失败", error);
-            Toast.makeText(this, "桌面入口设置失败，请重试", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Couldn't change the launcher icon, please try again", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -155,7 +155,7 @@ public final class ModuleActivity extends Activity {
         words.addView(text("GitHub", 17));
         words.addView(text("CrayonL / RebornOwl", 13));
         button.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
-        button.setContentDescription("开源项目，GitHub，CrayonL / RebornOwl");
+        button.setContentDescription("Open-source project on GitHub, CrayonL / RebornOwl");
         button.setFocusable(true);
         button.setOnClickListener(view -> openSource());
         return button;
@@ -176,7 +176,7 @@ public final class ModuleActivity extends Activity {
             return true;
         } catch (ActivityNotFoundException error) {
             Log.e("OwlReborn", "无法打开 GitHub 地址", error);
-            Toast.makeText(activity, "未找到可打开 GitHub 链接的应用", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, "No app available to open GitHub links", Toast.LENGTH_LONG).show();
             return false;
         }
     }

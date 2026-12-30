@@ -36,8 +36,8 @@ $closeImage = [Drawing.Bitmap]::new((Resolve-Path -LiteralPath $ClosePressed).Pa
 $restartImage = [Drawing.Bitmap]::new((Resolve-Path -LiteralPath $RestartPressed).Path)
 try {
     $cases = @(
-        @{ Name = '关闭'; Pressed = $closeImage; Active = $closeRegion; Idle = $restartRegion },
-        @{ Name = '重启'; Pressed = $restartImage; Active = $restartRegion; Idle = $closeRegion }
+        @{ Name = 'Close'; Pressed = $closeImage; Active = $closeRegion; Idle = $restartRegion },
+        @{ Name = 'Restart'; Pressed = $restartImage; Active = $restartRegion; Idle = $closeRegion }
     )
     foreach ($case in $cases) {
         $active = Get-ChangedPixels $normalImage $case.Pressed $case.Active

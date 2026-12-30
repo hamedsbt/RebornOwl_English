@@ -24,7 +24,7 @@ public final class DateOverride {
     public static LocalDate validate(String value, LocalDate today) {
         LocalDate selected = value == null || value.isEmpty() ? today : LocalDate.parse(value);
         if (selected.isAfter(today)) {
-            throw new IllegalArgumentException("不能选择未来日期：" + selected);
+            throw new IllegalArgumentException("Cannot select a future date: " + selected);
         }
         return selected;
     }

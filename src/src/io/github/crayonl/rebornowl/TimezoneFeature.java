@@ -28,7 +28,7 @@ public class TimezoneFeature extends Feature {
     public String key() { return date ? Config.K_DATE : Config.K_ZONEID; }
 
     @Override
-    public String label() { return date ? "日期" : "地区"; }
+    public String label() { return date ? "Date Override" : "Region Override"; }
 
     @Override
     public boolean defaultOn() { return true; }

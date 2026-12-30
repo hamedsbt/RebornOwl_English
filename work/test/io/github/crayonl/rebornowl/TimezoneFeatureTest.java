@@ -13,9 +13,9 @@ import java.time.ZoneId;
 public final class TimezoneFeatureTest {
     public static void main(String[] args) throws Exception {
         Logx.setMirror(false);
-        check(FeatureManager.all().stream().filter(f -> "日期".equals(f.label())).count() == 1,
+        check(FeatureManager.all().stream().filter(f -> "Date Override".equals(f.label())).count() == 1,
                 "日期必须有独立开关");
-        check(FeatureManager.all().stream().filter(f -> "地区".equals(f.label())).count() == 1,
+        check(FeatureManager.all().stream().filter(f -> "Region Override".equals(f.label())).count() == 1,
                 "地区必须有独立开关");
         verifyMigration(false);
         verifyMigration(true);

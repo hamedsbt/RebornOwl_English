@@ -30,7 +30,7 @@ public class PremiumFeature extends Feature {
 
     @Override
     public String label() {
-        return "会员解锁";
+        return "Unlock Premium";
     }
 
     /** 默认开启：模块只默认启用「会员解锁」和「无限时间」两项。 */

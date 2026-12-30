@@ -24,7 +24,7 @@ def nodes(args):
 
 
 def verify_ball(items):
-    balls = [n for n in items if n.get('content-desc') == '猫头鹰助手设置']
+    balls = [n for n in items if n.get('content-desc') == 'RebornOwl settings']
     assert len(balls) == 1, f'每个页面应有且仅有一个设置悬浮球，实际 {len(balls)}'
     ball = balls[0]
     assert ball.get('clickable') == 'true', '悬浮球必须可点击'
@@ -35,9 +35,9 @@ def verify_ball(items):
 
 def verify_panel(items):
     labels = {n.get('text') for n in items}
-    assert '猫头鹰助手R' in labels, '点击后必须打开插件设置'
-    assert '调试模式' in labels, '插件设置应包含原功能开关'
-    assert '关闭' in labels, '插件设置必须可以关闭'
+    assert 'RebornOwl' in labels, '点击后必须打开插件设置'
+    assert 'Debug Mode' in labels, '插件设置应包含原功能开关'
+    assert 'Close' in labels, '插件设置必须可以关闭'
     assert not any('悬浮球显示在所有界面' in (label or '') for label in labels), '不再保留旧显示范围开关'
     assert '重置悬浮球位置' not in labels, '按用户要求移除重置按钮'
     switches = [n for n in items if n.get('class') == 'android.widget.Switch']
@@ -58,7 +58,7 @@ def main():
     else:
         bounds = verify_ball(items)
         if args.expect == 'host-settings':
-            assert not any(n.get('text') == '猫头鹰助手R' for n in items), '宿主设置顶部不能残留模块面板'
+            assert not any(n.get('text') == 'RebornOwl' for n in items), '宿主设置顶部不能残留模块面板'
         if args.open:
             adb(args, 'shell', 'input', 'tap', str((bounds[0] + bounds[2]) // 2), str((bounds[1] + bounds[3]) // 2))
             time.sleep(0.5)

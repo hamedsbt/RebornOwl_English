@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 INTERNAL = '/data/user/0/com.duolingo/app_owl-auxiliary/config.properties'
 EXTERNAL = '/sdcard/Android/data/com.duolingo/files/owl-auxiliary.properties'
 KEYS = ('debug', 'premium', 'gametime', 'date', 'zoneid', 'correct', 'unlock', 'skip')
-LABELS = {'调试模式', '会员解锁', '无限时间', '日期', '地区', '强制正确', '解锁关卡', '直接通关'}
+LABELS = {'Debug Mode', 'Unlock Premium', 'Unlimited Time', 'Date Override', 'Region Override', 'Force Correct Answers', 'Unlock Lessons', 'Instant Completion'}
 
 
 def adb(*command, data=None):
@@ -71,7 +71,7 @@ def main():
         log = adb('logcat', '-d', '--pid=' + pid, '-s', 'OwlAux:I', 'AndroidRuntime:E').decode('utf-8')
         (out / 'all-features-runtime.txt').write_text(log, encoding='utf-8')
         assert set(re.findall(r'\[加载完成\] ([^\r\n]+)', log)) == LABELS, log
-        assert '部分功能运行异常' not in labels(items), '全开启启动出现异常'
+        assert 'Some features are temporarily unavailable' not in labels(items), '全开启启动出现异常'
         print(f'PASS 真机 {len(LABELS)} 项功能全部安装 Hook，启动无异常', flush=True)
         exercise_notice(original[EXTERNAL])
     finally:
@@ -80,7 +80,7 @@ def main():
             write(path, data)
             assert hashlib.sha256(read(path)).digest() == hashlib.sha256(data).digest(), path
         items = launch('restored-home')
-        assert '部分功能运行异常' not in labels(items), '恢复配置后仍出现异常'
+        assert 'Some features are temporarily unavailable' not in labels(items), '恢复配置后仍出现异常'
         print('PASS 原模块配置逐字节恢复，正常启动无异常', flush=True)
 
 
@@ -88,23 +88,23 @@ def exercise_notice(original):
     invalid = original + b'\ndate=true\nselected_date=invalid-test-date\nskip=false\n'
     write(EXTERNAL, invalid)
     items = launch('failure-notice')
-    assert '部分功能运行异常' in labels(items)
+    assert 'Some features are temporarily unavailable' in labels(items)
     screenshot('failure-notice')
-    tap(items, '知道了')
+    tap(items, 'Got it')
     items = nodes('notice-preference')
-    assert '是否不再提示此问题？' in labels(items)
+    assert 'Stop reminding you about this issue?' in labels(items)
     screenshot('notice-preference')
-    tap(items, '下次仍提示')
+    tap(items, 'Remind me next time')
     items = launch('remind-again')
-    assert '部分功能运行异常' in labels(items)
-    tap(items, '知道了')
-    tap(nodes('ignore-choice'), '不再提示')
+    assert 'Some features are temporarily unavailable' in labels(items)
+    tap(items, 'Got it')
+    tap(nodes('ignore-choice'), "Don't remind me again")
     items = launch('ignored-after-restart')
-    assert '部分功能运行异常' not in labels(items), '同一问题忽略未持久化'
+    assert 'Some features are temporarily unavailable' not in labels(items), '同一问题忽略未持久化'
     print('PASS 知道了后出现二次弹窗；仍提示及不再提示跨重启生效', flush=True)
     write(EXTERNAL, invalid + b'selected_date=another-invalid-date\n')
     items = launch('new-failure')
-    assert '部分功能运行异常' in labels(items), '新异常未重新提醒'
+    assert 'Some features are temporarily unavailable' in labels(items), '新异常未重新提醒'
     print('PASS 新异常重新提醒', flush=True)
 
 

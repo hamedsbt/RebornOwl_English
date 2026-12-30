@@ -17,7 +17,7 @@ public class CorrectFeature extends Feature {
 
     @Override
     public String label() {
-        return "强制正确";
+        return "Force Correct Answers";
     }
 
     @Override

@@ -27,7 +27,7 @@ public final class DateOverrideTest {
         check("Asia/Shanghai".equals(Config.ZONE_DEFAULT), "默认时区为中国上海");
         check(DateSettings.displayDate(LocalDate.of(2026, 10, 29)).equals("2026/10/29"), "日期框使用斜线格式");
         check(DateSettings.displayDate(LocalDate.of(2026, 1, 2)).equals("2026/01/02"), "月日不足两位补零");
-        check(ZoneList.LABELS[ZoneList.indexOf(Config.ZONE_DEFAULT)].startsWith("中国 · 上海"), "默认时区显示上海");
+        check(ZoneList.LABELS[ZoneList.indexOf(Config.ZONE_DEFAULT)].startsWith("China · Shanghai"), "默认时区显示上海");
         check(DateOverride.today(Clock.fixed(Instant.parse("2026-10-29T17:00:00Z"), ZoneOffset.UTC),
                 ZoneId.of(Config.ZONE_DEFAULT)).equals(LocalDate.of(2026, 10, 30)), "上海今天按当地日期判断");
         verifyCalendarDates();

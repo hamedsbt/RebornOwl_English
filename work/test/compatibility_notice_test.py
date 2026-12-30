@@ -66,25 +66,25 @@ public class CompatibilityNoticeProbe {
             PackageManager.version = version; CompatibilityNotice.onResume(ACTIVITY);
         }
         check(SettingsInjector.shown == 0, "没有异常不能根据版本号弹窗");
-        check(FeatureDiagnostics.summary().contains("结构检查通过，未开启"), "关闭与结构正常分别表达");
+        check(FeatureDiagnostics.summary().contains("structure check passed, disabled"), "关闭与结构正常分别表达");
     }
     private static void verifyBrokenEnabled() throws Throwable {
         reset(); OFF.broken = true; Config.set(OFF.key(), true); FeatureManager.applyAll(null);
         check(OFF.applies == 0 && ON.applies == 1, "开启项检查失败也不得安装 Hook，其他项继续");
-        check(FeatureDiagnostics.summary().contains("检查失败，未安装 Hook"), "检查失败不能报部分加载");
+        check(FeatureDiagnostics.summary().contains("check failed, no hook installed"), "检查失败不能报部分加载");
     }
     private static void verifyDisabled() throws Throwable {
         reset(); OFF.broken = true; FeatureManager.applyAll(null);
         CompatibilityNotice.onResume(ACTIVITY); CompatibilityNotice.onResume(ACTIVITY);
         check(SettingsInjector.shown == 0, "未开启的功能结构异常只写日志，不打扰用户");
         check(OFF.applies == 0 && ON.applies == 1, "检查失败不改变开关或阻断其他功能");
-        check(FeatureDiagnostics.summary().contains("检测到异常，未开启"), "不得把关闭误报为跳过检测");
+        check(FeatureDiagnostics.summary().contains("problem detected, disabled"), "不得把关闭误报为跳过检测");
         Config.set(OFF.key(), true);
-        check(FeatureDiagnostics.summary().contains("开关已更改，待重启"), "选择开关不等于已经加载");
+        check(FeatureDiagnostics.summary().contains("switch changed, restart required"), "选择开关不等于已经加载");
         reset(); OFF.broken = true; Config.set(OFF.key(), true); FeatureManager.applyAll(null);
         CompatibilityNotice.onResume(ACTIVITY);
         check(SettingsInjector.shown == 1, "已开启的功能异常必须提示");
-        check(SettingsInjector.message.contains("test_off") && SettingsInjector.message.contains("不可用"),
+        check(SettingsInjector.message.contains("test_off") && SettingsInjector.message.contains("unavailable"),
                 "文案只说明哪个功能不可用");
         check(!SettingsInjector.message.contains("IllegalStateException")
                 && !SettingsInjector.message.contains("目标不存在"), "不得把异常栈等技术细节给用户看");

@@ -11,7 +11,7 @@ import java.io.InputStream;
 
 /** 宿主内使用模块自带图标，避免读取宿主图标或依赖跨包可见性。 */
 final class Brand {
-    static final String NAME = "重生猫头鹰";
+    static final String NAME = "RebornOwl";
     private static final String LOGO = "/res/drawable-nodpi-v4/reborn_owl.png";
     private static final int LOGO_SAMPLE_SIZE = 4;
 
