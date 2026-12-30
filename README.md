@@ -1,38 +1,38 @@
-<p align="center"><img src="src/res/drawable-nodpi/reborn_owl.png" width="128" alt="重生猫头鹰"></p>
+ <p align="center"><img src="src/res/drawable-nodpi/reborn_owl.png" width="128" alt="RebornOwl"></p>
 
-# 🦉 重生猫头鹰 · RebornOwl
+# 🦉 RebornOwl
 
-面向多邻国的 LSPosed 模块：会员档位、经验加成、日期与地区、限时、判题、关卡和调试入口都在客户端侧处理，不改服务端订阅，也不改手机系统设置。
+An LSPosed module for Duolingo: subscription tiers, XP boosts, date and region overrides, unlimited time, answer validation, level unlocking, and debug access are all handled on the client side. It does not modify server-side subscriptions or your phone's system settings.
 
-## 📦 安装
+## 📦 Installation
 
-1. 手机需要装好 LSPosed（或兼容的 Xposed 实现）；模块在清单里静态声明了作用域 `com.duolingo`，装上后在 LSPosed 里启用即可。
-2. 安装本模块（`minSdk 26`，Android 8.0 及以上），重新打开多邻国。宿主界面右侧会出现可拖动的猫头鹰，点它打开贴边设置面板；默认只开「会员解锁」和「无限时间」，其余开关默认关闭。
-3. 改完开关点面板右下角的「重启」，让多邻国按新配置重新加载；这里只重启宿主进程，不动手机时间。
-4. 调试菜单不在面板里：在标题右侧猫头鹰图标上快速连点三次以上，打开宿主调试菜单。
-5. 模块自己的设置页可从桌面图标或 LSPosed 的模块设置进入。
+1. Make sure LSPosed (or a compatible Xposed implementation) is installed on your phone. The module statically declares `com.duolingo` as its scope in the manifest. Simply enable the module in LSPosed after installation.
+2. Install this module (`minSdk 26`, Android 8.0 or later), then reopen Duolingo. A draggable owl will appear on the right side of the host app's interface. Tap it to open the edge-mounted settings panel. By default, only "Unlock Premium" and "Unlimited Time" are enabled; all other switches are disabled.
+3. After changing the switches, tap "Restart" in the bottom-right corner of the panel to reload Duolingo with the new configuration. This only restarts the host app process and does not change your phone's system time.
+4. The debug menu is not accessible from the settings panel. Rapidly tap the owl icon next to the title at least three times to open the host app's debug menu.
+5. The module's own settings page can be accessed through its launcher icon or the module settings in LSPosed.
 
-## ✨ 功能
+## ✨ Features
 
-🦉 悬浮入口 · 💎 会员解锁 · 🚀 经验加成 · ⚡ 直接通关 · 📅 日期 · 🌏 地区 · ⏱️ 无限时间 · ✅ 强制正确 · 🛠️ 调试模式 · 🔓 解锁关卡 · 🔄 重启
+🦉 Floating Entry · 💎 Unlock Premium · 🚀 XP Boost · ⚡ Instant Completion · 📅 Date Override · 🌏 Region Override · ⏱️ Unlimited Time · ✅ Force Correct Answers · 🛠️ Debug Mode · 🔓 Unlock Lessons · 🔄 Restart
 
-开关改动会立即保存，下次启动沿用；日期／地区参数不合法时（例如配置里残留未来日期）开关会回滚，并用 Toast 说明原因。
+Switch changes are saved immediately and persist across subsequent launches. If date or region parameters are invalid (for example, if a future date remains in the configuration), the corresponding switch will be reverted, and a Toast will explain the reason.
 
-## ⚠️ 已知限制
+## ⚠️ Known Limitations
 
-最近一轮在多邻国 6.106.5（2503）上完成重新构建、覆盖安装与功能加载检查，未答题、未提交课程或进度。以下为当前实现下仍然存在的边界。
+The latest round of testing was performed on Duolingo 6.106.5 (2503), including rebuilding, installation over the existing version, and feature-loading checks. No questions were answered, and no lessons or progress were submitted. The following limitations still exist in the current implementation.
 
-- **直接通关拿不到经验**：课程长度被设为 0 题，会话基础经验为 0，倍率再乘也是 0。
-- **会员只在客户端**：服务端订阅、AI 和 Max 专享权限不变；由宿主自己判断的视频通话等入口仍可能不可用。
-- **经验倍率是否被服务端采信未验证**：只确认界面预览与上送字段一致，没有抓包对比结算结果。
-- **调试菜单**：准入判定已放行，但菜单里的调试项未逐项验收。
-- **日期与地区**：历史日期是否被服务端接受、补签与连胜修复均未验证。
-- **题型覆盖**：计时、判题、解锁关卡只在部分课程类型上实测，其他题型与服务端结算未逐一验证。
+- **Instant Completion does not grant XP**: The lesson length is set to zero questions, resulting in zero base session XP. Multiplying zero by any multiplier still produces zero.
+- **Premium features are client-side only**: Server-side subscriptions, AI features, and Max-exclusive permissions remain unchanged. Features such as video calls, whose availability is determined by the host app itself, may still be inaccessible.
+- **Server acceptance of XP multipliers is unverified**: Only the consistency between the UI preview and the submitted fields has been confirmed. No network traffic was captured to compare the actual settlement results.
+- **Debug menu**: Eligibility checks have been bypassed, but individual debug menu entries have not been tested or verified.
+- **Date and region overrides**: Server acceptance of historical dates, Streak Repair, and Streak Freeze recovery have not been verified.
+- **Question type coverage**: Timers, answer validation, and lesson unlocking have only been tested on selected lesson types. Other question types and server-side settlement have not been individually verified.
 
-## 📜 开源许可
+## 📜 Open-Source License
 
-第三方 API 和 GitHub 图标分别遵守其原许可，见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+Third-party APIs and the GitHub icon are each governed by their respective original licenses. See [THIRD_PARTY.md](THIRD_PARTY.md).
 
-💚 **开源项目，仅供交流学习，为了您的父母与家人请勿倒卖。**
+💚 **Open-source project intended for learning and knowledge sharing. Please do not resell it, out of respect for your parents and family.**
 
-以上为项目倡议，代码的复制、修改、分发等权利以 [MIT 许可证](LICENSE) 为准。
+The above represents the project's guiding principles. Rights concerning code copying, modification, distribution, and other uses are governed by the [MIT License](LICENSE).
