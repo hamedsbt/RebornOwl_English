@@ -48,7 +48,9 @@ jobs:
       # ------------------------------------------------------
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android SDK components
         shell: pwsh
@@ -63,15 +65,13 @@ jobs:
             throw "Android SDK location is not configured."
           }
 
-          $sdkmanager = Join-Path `
-            $sdkRoot `
-            "cmdline-tools/latest/bin/sdkmanager.bat"
+          $sdkmanager = Get-Command sdkmanager.bat -ErrorAction SilentlyContinue
 
-          if (-not (Test-Path -LiteralPath $sdkmanager)) {
-            throw "sdkmanager.bat not found: $sdkmanager"
+          if (-not $sdkmanager) {
+            throw "sdkmanager.bat not found."
           }
 
-          & $sdkmanager `
+          & $sdkmanager.Source `
             "--sdk_root=$sdkRoot" `
             "platforms;android-35" `
             "build-tools;36.1.0"
