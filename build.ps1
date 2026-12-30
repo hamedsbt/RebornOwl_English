@@ -20,9 +20,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
-
-$root = $PSScriptRoot
 
 # ------------------------------------------------------------
 # Process execution
@@ -33,45 +30,47 @@ function Invoke-Checked {
         [Parameter(Mandatory)]
         [string]$Program,
 
+        [Parameter()]
         [string[]]$Arguments = @(),
 
-        [System.Security.SecureString[]]$Passwords = @(),
-
-        [int]$TimeoutSeconds = 600
+        [Parameter()]
+        [System.Security.SecureString[]]$Passwords = @()
     )
-
-    Write-Host "`n> $Program" -ForegroundColor Cyan
 
     $info = [System.Diagnostics.ProcessStartInfo]::new($Program)
 
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
+
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
     $info.RedirectStandardInput = $true
 
     foreach ($argument in $Arguments) {
-        $info.ArgumentList.Add([string]$argument)
+        $info.ArgumentList.Add($argument)
     }
 
     $process = [System.Diagnostics.Process]::new()
     $process.StartInfo = $info
 
+    $started = $false
+
     try {
         if (-not $process.Start()) {
-            throw "Could not start process: $Program"
+            throw "无法启动构建命令：$Program"
         }
 
-        # Read both output streams asynchronously to avoid deadlocks.
+        $started = $true
+
+        # Read output asynchronously to avoid pipe deadlocks.
         $stdout = $process.StandardOutput.ReadToEndAsync()
         $stderr = $process.StandardError.ReadToEndAsync()
 
-        # apksigner consumes two lines:
-        # 1. Keystore password
-        # 2. Private key password
+        # Send passwords through stdin.
         foreach ($password in $Passwords) {
+
             if ($null -eq $password) {
-                throw 'A required signing password is missing.'
+                throw '签名密码不能为空。'
             }
 
             $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR(
@@ -84,6 +83,7 @@ function Invoke-Checked {
                 )
 
                 $process.StandardInput.WriteLine($plain)
+
             }
             finally {
                 $plain = $null
@@ -96,29 +96,33 @@ function Invoke-Checked {
 
         $process.StandardInput.Close()
 
-        if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-            $process.Kill($true)
-            throw "Process timed out after $TimeoutSeconds seconds: $Program"
+        if (-not $process.WaitForExit(120000)) {
+            throw "构建命令超时：$Program"
         }
 
-        $outText = $stdout.GetAwaiter().GetResult()
-        $errText = $stderr.GetAwaiter().GetResult()
+        $output = $stdout.GetAwaiter().GetResult()
+        $errorOutput = $stderr.GetAwaiter().GetResult()
 
-        if ($outText) {
-            Write-Host $outText
+        if ($output) {
+            Write-Host $output
         }
 
-        if ($errText) {
-            Write-Host $errText
+        if ($errorOutput) {
+            Write-Host $errorOutput
         }
 
         if ($process.ExitCode -ne 0) {
-            throw "Process failed with exit code $($process.ExitCode): $Program"
+            throw "构建命令失败（退出代码 $($process.ExitCode)）：$Program"
         }
     }
     finally {
-        if (-not $process.HasExited) {
-            $process.Kill($true)
+        if ($started -and -not $process.HasExited) {
+            try {
+                $process.Kill($true)
+            }
+            catch {
+                # Process may have exited during cleanup.
+            }
         }
 
         $process.Dispose()
@@ -134,22 +138,19 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Add-ApkEntry {
     param(
-        [Parameter(Mandatory)]
         [System.IO.Compression.ZipArchive]$Archive,
 
-        [Parameter(Mandatory)]
         [string]$Path,
 
-        [Parameter(Mandatory)]
         [string]$Name
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "Missing APK input file: $Path"
+        throw "APK 输入文件不存在：$Path"
     }
 
     if ($Archive.GetEntry($Name)) {
-        throw "Duplicate APK entry: $Name"
+        throw "APK 条目重复：$Name"
     }
 
     [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
@@ -160,20 +161,14 @@ function Add-ApkEntry {
 }
 
 # ------------------------------------------------------------
-# Validate paths and tools
+# Resolve paths
 # ------------------------------------------------------------
 
 $SdkRoot = (Resolve-Path -LiteralPath $SdkRoot).Path
 $JdkRoot = (Resolve-Path -LiteralPath $JdkRoot).Path
 $Keystore = (Resolve-Path -LiteralPath $Keystore).Path
 
-if (-not (Test-Path $Keystore -PathType Leaf)) {
-    throw "Keystore not found: $Keystore"
-}
-
-if ([string]::IsNullOrWhiteSpace($KeyAlias)) {
-    throw 'Key alias cannot be empty.'
-}
+$root = $PSScriptRoot
 
 $tools = Join-Path $SdkRoot 'build-tools/36.1.0'
 
@@ -185,55 +180,54 @@ $javac = Join-Path $JdkRoot 'bin/javac.exe'
 $xposed = Join-Path $root 'work/xposed-api.jar'
 $modern = Join-Path $root 'work/libxposed-api-101.0.1.jar'
 
+$aapt2 = Join-Path $tools 'aapt2.exe'
+$d8jar = Join-Path $tools 'lib/d8.jar'
+$apksigner = Join-Path $tools 'lib/apksigner.jar'
+$zipalign = Join-Path $tools 'zipalign.exe'
+
+# ------------------------------------------------------------
+# Validate dependencies
+# ------------------------------------------------------------
+
 $requiredFiles = @(
-    $platform,
-    $java,
-    $javac,
-    $xposed,
-    $modern,
-    "$tools/aapt2.exe",
-    "$tools/zipalign.exe",
-    "$tools/lib/d8.jar",
-    "$tools/lib/apksigner.jar"
+    $platform
+    $java
+    $javac
+    $xposed
+    $modern
+    $aapt2
+    $d8jar
+    $apksigner
+    $zipalign
+    (Join-Path $root 'src/AndroidManifest.xml')
+    (Join-Path $root 'src/resources/META-INF/xposed/java_init.list')
+    (Join-Path $root 'src/resources/META-INF/xposed/module.prop')
+    (Join-Path $root 'src/resources/META-INF/xposed/scope.list')
 )
 
 foreach ($path in $requiredFiles) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw "Missing build dependency: $path"
-    }
-}
-
-$manifestPath = Join-Path $root 'src/AndroidManifest.xml'
-$resourcePath = Join-Path $root 'src/res'
-$sourcePath = Join-Path $root 'src/src'
-$metadataPath = Join-Path $root 'src/resources/META-INF/xposed'
-
-foreach ($path in @(
-    $manifestPath,
-    $resourcePath,
-    $sourcePath,
-    $metadataPath
-)) {
-    if (-not (Test-Path -LiteralPath $path)) {
-        throw "Missing project input: $path"
+        throw "缺少构建依赖：$path"
     }
 }
 
 # ------------------------------------------------------------
-# Signing passwords
+# Signing credentials
 # ------------------------------------------------------------
 
-if ($null -eq $KeyStorePassword) {
+if (-not $KeyStorePassword) {
     $KeyStorePassword = Read-Host 'Keystore password' -AsSecureString
 }
 
-if ($null -eq $KeyPassword) {
+if (-not $KeyPassword) {
     $KeyPassword = Read-Host 'Private key password' -AsSecureString
 }
 
 # ------------------------------------------------------------
 # Read Android manifest
 # ------------------------------------------------------------
+
+$manifestPath = Join-Path $root 'src/AndroidManifest.xml'
 
 [xml]$manifest = Get-Content -LiteralPath $manifestPath -Raw
 
@@ -249,29 +243,40 @@ $versionCode = $manifest.manifest.GetAttribute(
     $androidNamespace
 )
 
-$minSdk = $manifest.manifest.'uses-sdk'.GetAttribute(
-    'minSdkVersion',
-    $androidNamespace
-)
+$usesSdk = $manifest.manifest.SelectSingleNode('uses-sdk')
 
-if ([string]::IsNullOrWhiteSpace($version)) {
-    throw 'AndroidManifest.xml has no versionName.'
+$minSdk = 26
+
+if ($null -ne $usesSdk) {
+    $configuredMinSdk = $usesSdk.GetAttribute(
+        'minSdkVersion',
+        $androidNamespace
+    )
+
+    if ($configuredMinSdk) {
+        $minSdk = [int]$configuredMinSdk
+    }
 }
 
-if ([string]::IsNullOrWhiteSpace($versionCode)) {
-    throw 'AndroidManifest.xml has no versionCode.'
+if (-not $version) {
+    $version = 'unknown'
 }
 
-if ([string]::IsNullOrWhiteSpace($minSdk)) {
-    throw 'AndroidManifest.xml has no minSdkVersion.'
+if (-not $versionCode) {
+    $versionCode = '0'
 }
 
-Write-Host "`n========================================"
-Write-Host " RebornOwl APK Build"
-Write-Host " Version: $version"
-Write-Host " Version code: $versionCode"
-Write-Host " Minimum SDK: $minSdk"
-Write-Host "========================================`n"
+Write-Host ''
+Write-Host '========================================'
+Write-Host ' RebornOwl APK Build'
+Write-Host '========================================'
+Write-Host "Version     : $version"
+Write-Host "Version Code: $versionCode"
+Write-Host "Min SDK     : $minSdk"
+Write-Host "SDK         : $SdkRoot"
+Write-Host "JDK         : $JdkRoot"
+Write-Host '========================================'
+Write-Host ''
 
 # ------------------------------------------------------------
 # Prepare build directories
@@ -287,214 +292,263 @@ $dex = Join-Path $build 'dex'
 $out = Join-Path $root 'out'
 
 New-Item -ItemType Directory -Path @(
-    $classes,
-    $dex,
+    $classes
+    $dex
     $out
 ) -Force | Out-Null
 
-$apkName = "owl-reborn-$version-$versionCode.apk"
+$apkName = "owl-reborn-$version-code$versionCode.apk"
+
 $apk = Join-Path $out $apkName
 
 if (Test-Path -LiteralPath $apk) {
-    throw "Output APK already exists: $apk"
+    throw "输出 APK 已存在，请先移走：$apk"
 }
 
+# ------------------------------------------------------------
+# Step 1: Compile Android resources
+# ------------------------------------------------------------
+
+Write-Host '[1/7] Compiling Android resources...'
+
+$resourceZip = Join-Path $build 'resources.zip'
+
+Invoke-Checked `
+    -Program $aapt2 `
+    -Arguments @(
+        'compile'
+        '--dir'
+        (Join-Path $root 'src/res')
+        '--no-crunch'
+        '-o'
+        $resourceZip
+    )
+
+# ------------------------------------------------------------
+# Step 2: Link Android resources and manifest
+# ------------------------------------------------------------
+
+Write-Host '[2/7] Linking Android resources...'
+
+$baseApk = Join-Path $build 'base.apk'
+
+Invoke-Checked `
+    -Program $aapt2 `
+    -Arguments @(
+        'link'
+        '--manifest'
+        $manifestPath
+        '-I'
+        $platform
+        '-o'
+        $baseApk
+        $resourceZip
+    )
+
+# ------------------------------------------------------------
+# Step 3: Compile Java source files
+# ------------------------------------------------------------
+
+Write-Host '[3/7] Compiling Java sources...'
+
+$sourceRoot = Join-Path $root 'src/src'
+
+$sources = @(
+    Get-ChildItem `
+        -LiteralPath $sourceRoot `
+        -Filter '*.java' `
+        -Recurse |
+        ForEach-Object { $_.FullName }
+)
+
+if ($sources.Count -eq 0) {
+    throw '没有找到 Java 源文件。'
+}
+
+$javacArgs = @(
+    '-encoding', 'UTF-8',
+    '-source', '8',
+    '-target', '8',
+    '-Xlint:-options',
+    '-classpath', "$platform;$modern;$xposed",
+    '-d', $classes
+) + $sources
+
+Invoke-Checked `
+    -Program $javac `
+    -Arguments $javacArgs
+
+# ------------------------------------------------------------
+# Step 4: Convert Java classes into DEX
+# ------------------------------------------------------------
+
+Write-Host '[4/7] Converting Java classes to DEX...'
+
+$classFiles = @(
+    Get-ChildItem `
+        -LiteralPath $classes `
+        -Filter '*.class' `
+        -Recurse |
+        ForEach-Object { $_.FullName }
+)
+
+if ($classFiles.Count -eq 0) {
+    throw 'Java 编译没有生成任何 class 文件。'
+}
+
+$d8Args = @(
+    '-cp', "$tools/lib/d8.jar",
+    'com.android.tools.r8.D8',
+    '--min-api', $minSdk,
+    '--output', $dex,
+    '--lib', $platform,
+    '--classpath', $modern,
+    '--classpath', $xposed
+) + $classFiles
+
+Invoke-Checked `
+    -Program $java `
+    -Arguments $d8Args
+
+$dexFile = Join-Path $dex 'classes.dex'
+
+if (-not (Test-Path -LiteralPath $dexFile -PathType Leaf)) {
+    throw 'D8 没有生成 classes.dex。'
+}
+
+# ------------------------------------------------------------
+# Step 5: Package APK
+# ------------------------------------------------------------
+
+Write-Host '[5/7] Packaging APK...'
+
+$archive = [System.IO.Compression.ZipFile]::Open(
+    $baseApk,
+    [System.IO.Compression.ZipArchiveMode]::Update
+)
+
 try {
+    Add-ApkEntry `
+        -Archive $archive `
+        -Path $dexFile `
+        -Name 'classes.dex'
 
-    # --------------------------------------------------------
-    # 1. Compile Android resources
-    # --------------------------------------------------------
+    $xposedRoot = Join-Path $root 'src/resources/META-INF/xposed'
 
-    Write-Host "`n[1/7] Compiling Android resources..." -ForegroundColor Green
-
-    Invoke-Checked -Program "$tools/aapt2.exe" -Arguments @(
-        'compile',
-        '--dir', $resourcePath,
-        '--no-crunch',
-        '-o', "$build/resources.zip"
-    )
-
-    # --------------------------------------------------------
-    # 2. Link Android resources
-    # --------------------------------------------------------
-
-    Write-Host "`n[2/7] Linking Android resources..." -ForegroundColor Green
-
-    Invoke-Checked -Program "$tools/aapt2.exe" -Arguments @(
-        'link',
-        '--manifest', $manifestPath,
-        '-I', $platform,
-        '-o', "$build/base.apk",
-        "$build/resources.zip"
-    )
-
-    # --------------------------------------------------------
-    # 3. Compile Java sources
-    # --------------------------------------------------------
-
-    Write-Host "`n[3/7] Compiling Java sources..." -ForegroundColor Green
-
-    $sources = @(
-        Get-ChildItem -LiteralPath $sourcePath `
-            -Filter '*.java' -Recurse |
-            ForEach-Object FullName
-    )
-
-    if ($sources.Count -eq 0) {
-        throw 'No Java source files found.'
+    foreach ($name in @(
+        'java_init.list'
+        'module.prop'
+        'scope.list'
+    )) {
+        Add-ApkEntry `
+            -Archive $archive `
+            -Path (Join-Path $xposedRoot $name) `
+            -Name "META-INF/xposed/$name"
     }
+}
+finally {
+    $archive.Dispose()
+}
 
-    Invoke-Checked -Program $javac -Arguments @(
-        '-encoding', 'UTF-8',
-        '-source', '8',
-        '-target', '8',
-        '-Xlint:-options',
-        '-classpath', "$platform;$modern;$xposed",
-        '-d', $classes
-    ) + $sources
+# ------------------------------------------------------------
+# Step 6: Align APK
+# ------------------------------------------------------------
 
-    # --------------------------------------------------------
-    # 4. Generate DEX
-    # --------------------------------------------------------
+Write-Host '[6/7] Aligning APK...'
 
-    Write-Host "`n[4/7] Generating DEX..." -ForegroundColor Green
+$alignedApk = Join-Path $build 'aligned.apk'
 
-    $classFiles = @(
-        Get-ChildItem -LiteralPath $classes `
-            -Filter '*.class' -Recurse |
-            ForEach-Object FullName
+Invoke-Checked `
+    -Program $zipalign `
+    -Arguments @(
+        '-p'
+        '4'
+        $baseApk
+        $alignedApk
     )
 
-    if ($classFiles.Count -eq 0) {
-        throw 'Java compilation produced no class files.'
-    }
+# ------------------------------------------------------------
+# Step 7: Sign and verify APK
+# ------------------------------------------------------------
 
-    Invoke-Checked -Program $java -Arguments @(
-        '-cp', "$tools/lib/d8.jar",
-        'com.android.tools.r8.D8',
-        '--min-api', $minSdk,
-        '--output', $dex,
-        '--lib', $platform,
-        '--classpath', $modern,
-        '--classpath', $xposed
-    ) + $classFiles
+Write-Host '[7/7] Signing APK...'
 
-    $classesDex = Join-Path $dex 'classes.dex'
-
-    if (-not (Test-Path -LiteralPath $classesDex)) {
-        throw 'D8 did not generate classes.dex.'
-    }
-
-    # --------------------------------------------------------
-    # 5. Package LSPosed module metadata
-    # --------------------------------------------------------
-
-    Write-Host "`n[5/7] Packaging LSPosed metadata..." -ForegroundColor Green
-
-    $archive = [System.IO.Compression.ZipFile]::Open(
-        "$build/base.apk",
-        [System.IO.Compression.ZipArchiveMode]::Update
-    )
-
-    try {
-        Add-ApkEntry -Archive $archive `
-            -Path $classesDex `
-            -Name 'classes.dex'
-
-        foreach ($name in @(
-            'java_init.list',
-            'module.prop',
-            'scope.list'
-        )) {
-            Add-ApkEntry -Archive $archive `
-                -Path (Join-Path $metadataPath $name) `
-                -Name "META-INF/xposed/$name"
-        }
-    }
-    finally {
-        $archive.Dispose()
-    }
-
-    # --------------------------------------------------------
-    # 6. Align APK
-    # --------------------------------------------------------
-
-    Write-Host "`n[6/7] Aligning APK..." -ForegroundColor Green
-
-    Invoke-Checked -Program "$tools/zipalign.exe" -Arguments @(
-        '-p',
-        '4',
-        "$build/base.apk",
-        "$build/aligned.apk"
-    )
-
-    # --------------------------------------------------------
-    # 7. Sign APK
-    # --------------------------------------------------------
-
-    Write-Host "`n[7/7] Signing APK..." -ForegroundColor Green
-
-    Invoke-Checked -Program $java -Arguments @(
-        '-jar', "$tools/lib/apksigner.jar",
-        'sign',
-        '--ks', $Keystore,
-        '--ks-key-alias', $KeyAlias,
-        '--ks-pass', 'stdin',
-        '--key-pass', 'stdin',
-        '--v4-signing-enabled', 'false',
-        '--out', $apk,
-        "$build/aligned.apk"
-    ) -Passwords @(
-        $KeyStorePassword,
+Invoke-Checked `
+    -Program $java `
+    -Arguments @(
+        '-jar'
+        $apksigner
+        'sign'
+        '--ks'
+        $Keystore
+        '--ks-key-alias'
+        $KeyAlias
+        '--ks-pass'
+        'stdin'
+        '--key-pass'
+        'stdin'
+        '--v4-signing-enabled'
+        'false'
+        '--out'
+        $apk
+        $alignedApk
+    ) `
+    -Passwords @(
+        $KeyStorePassword
         $KeyPassword
     )
 
-    # --------------------------------------------------------
-    # Verify signature
-    # --------------------------------------------------------
+Write-Host ''
+Write-Host 'Verifying APK signature...'
 
-    Write-Host "`nVerifying APK signature..." -ForegroundColor Green
-
-    Invoke-Checked -Program $java -Arguments @(
-        '-jar', "$tools/lib/apksigner.jar",
-        'verify',
-        '--verbose',
-        '--print-certs',
+Invoke-Checked `
+    -Program $java `
+    -Arguments @(
+        '-jar'
+        $apksigner
+        'verify'
+        '--verbose'
+        '--print-certs'
         $apk
     )
 
-    # --------------------------------------------------------
-    # Verify alignment
-    # --------------------------------------------------------
+Write-Host ''
+Write-Host 'Verifying APK alignment...'
 
-    Write-Host "`nVerifying APK alignment..." -ForegroundColor Green
-
-    Invoke-Checked -Program "$tools/zipalign.exe" -Arguments @(
-        '-c',
-        '4',
+Invoke-Checked `
+    -Program $zipalign `
+    -Arguments @(
+        '-c'
+        '4'
         $apk
     )
 
-    # --------------------------------------------------------
-    # Calculate SHA-256
-    # --------------------------------------------------------
+# ------------------------------------------------------------
+# Generate SHA256
+# ------------------------------------------------------------
 
-    $hash = (
-        Get-FileHash -LiteralPath $apk -Algorithm SHA256
-    ).Hash.ToLowerInvariant()
+$hash = Get-FileHash `
+    -LiteralPath $apk `
+    -Algorithm SHA256
 
-    Write-Host "`n========================================" -ForegroundColor Green
-    Write-Host " BUILD SUCCESSFUL" -ForegroundColor Green
-    Write-Host " APK: $apk"
-    Write-Host " SHA256: $hash"
-    Write-Host "========================================`n" -ForegroundColor Green
+$checksumFile = "$apk.sha256"
 
-}
-finally {
+"$($hash.Hash.ToLower())  $apkName" |
+    Set-Content -LiteralPath $checksumFile -Encoding ASCII
 
-    # Remove temporary compilation files.
-    if (Test-Path -LiteralPath $build) {
-        Remove-Item -LiteralPath $build -Recurse -Force
-    }
+# ------------------------------------------------------------
+# Build summary
+# ------------------------------------------------------------
 
-}
+Write-Host ''
+Write-Host '========================================'
+Write-Host ' BUILD SUCCESSFUL'
+Write-Host '========================================'
+
+Write-Host "APK       : $apk"
+Write-Host "SHA256    : $($hash.Hash)"
+Write-Host "Checksum  : $checksumFile"
+Write-Host "Size      : $([math]::Round((Get-Item $apk).Length / 1MB, 2)) MB"
+
+Write-Host '========================================'
+
