@@ -29,7 +29,7 @@ public class DebugModeFeature extends Feature {
 
     @Override
     public String label() {
-        return "调试模式";
+        return "Debug Mode";
     }
 
     /** 默认开启：入口是猫头鹰连击手势，用户不需要先去打开某个开关。 */
@@ -125,14 +125,12 @@ public class DebugModeFeature extends Feature {
 
     private void applyDebugCategory(XC_LoadPackage.LoadPackageParam lpp) {
         Class<?> dc = debugCategory(lpp.classLoader);
-        Logx.i("调试模式：命中 " + dc.getName()
-                + " 字段=" + fieldNames(dc) + "；标签表 " + DebugLabels.size() + " 条");
-
-        // ★ 关键：DebugCategory 是 enum，其实例在 <clinit> 里创建，而 <clinit> 早于本模块
-        //   装载（宿主启动阶段就被导航图引用），因此 hook 构造器**永远不命中**（实测确认）。
-        //   改为 hook 取值器：渲染时才会调用，必然晚于本 hook，稳定生效。
+    
+        Logx.i("Debug Mode: matched " + dc.getName()
+                + " fields=" + fieldNames(dc));
+    
+        // Hook the getter to make all debug entries visible in release builds.
         hookAllowOnRelease(dc);
-        hookTitle(dc);
     }
 
     /** 让所有调试条目在 release 包可见（{@code getAllowOnReleaseBuilds()} 恒 true）。 */
